@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html class="dark" lang="es">
+
+<!-- ══════════════════════════════════════════════════════
+     Neo Zodiac — index.html
+     ──────────────────────────────────────────────────────
+     QUÉ HACE ESTE ARCHIVO:
+       Define la estructura HTML de la aplicación Neo Zodiac.
+       Se apoya en:
+         · Tailwind CSS (CDN) para clases de utilidad
+         · styles.css para animaciones y estilos personalizados
+         · sketch.js para toda la lógica interactiva
+
+     ARQUITECTURA DE PÁGINAS:
+       En lugar de un scroll largo, la app tiene 3 "páginas" virtuales
+       mostradas/ocultadas con JS (display:block / display:none).
+       Cada página se activa desde los 3 botones del nav superior:
+         1. HORÓSCOPO    → #page-horoscope
+         2. COMPATIBILIDAD → #page-compatibility
+         3. DAILY QUEST  → #page-quest
+       El estado inicial muestra siempre la página 1 (Horóscopo).
+
+     PALETA DE COLORES:
+       Rojo lacado:   #C0392B / #E05C4A
+       Oro imperial:  #D4A017 / #F0C040
+       Marfil:        #FDF6E3
+       Tinta oscura:  #0D0500 / #150A02
+       Terracota:     #2E1810 / #3D2418
+       Jade:          #6BAE7E
+══════════════════════════════════════════════════════ -->
+
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Neo Zodiac — 2026 Año del Caballo</title>
+
+  <!-- ── Tipografías Google Fonts ──
+       Plus Jakarta Sans: titular/headline (negrita, tracking tight)
+       Be Vietnam Pro:    cuerpo de texto (legible, múltiples pesos) -->
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Be+Vietnam+Pro:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet"/>
+
+  <!-- ── Material Symbols Outlined ──
+       Fuente de íconos de Google. Se usa con <span class="material-symbols-outlined">
+       seguido del nombre del ícono en texto (ej: "bolt", "stars", "close").
+       La variante "Outlined" es la de solo-contorno (sin relleno por defecto).
+       Configurada en styles.css con font-variation-settings. -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+  <!-- ── Tailwind CSS CDN con plugins forms y container-queries ──
+       forms: normaliza estilos de inputs/selects/textareas
+       container-queries: permite @container queries (no usado aún) -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+  <!-- ══════════════════════════════════════════════════════
+       CONFIGURACIÓN DE TAILWIND — Paleta China + Tipografías
+       ──────────────────────────────────────────────────────
+       tailwind.config extiende el tema por defecto con:
+         · Paleta de colores semánticos (primary, secondary, surface…)
+         · Radios de borde personalizados
+         · Familias tipográficas
+
+       NOMENCLATURA DE COLORES (inspirada en Material Design 3):
+         primary / primary-fixed / primary-dim: variantes del rojo lacado
+         secondary / secondary-fixed: variantes del oro imperial
+         tertiary / tertiary-fixed: variantes del jade
+         surface-container-*: fondos de distintas profundidades
+         on-*: color del texto sobre un fondo específico
+         outline / outline-variant: colores de bordes
+  ══════════════════════════════════════════════════════ -->
+  <script>
+    tailwind.config = {
+      darkMode: "class", /* activado con la clase "dark" en <html> */
+      theme: {
+        extend: {
+          colors: {
+            /* ── PRIMARIO: Rojo lacado chino ──
+               #E05C4A → versión más clara (texto, íconos)
+               #C0392B → versión media (fondos de botones)
+               #992D22 → versión oscura (estados dim)
+               #7A251C → versión muy oscura (sombras de botones 3D)
+               #4A150E → container (fondos de badges)
+               on-primary #FDF6E3 → texto SOBRE fondo primario (marfil) */
+            "primary":                   "#E05C4A",
+            "primary-fixed":             "#C0392B",
+            "primary-fixed-dim":         "#992D22",
+            "primary-dim":               "#7A251C",
+            "primary-container":         "#4A150E",
+            "on-primary":                "#FDF6E3",
+            "on-primary-fixed":          "#FDF6E3",
+            "on-primary-container":      "#FBBFB7",
+            "inverse-primary":           "#F4A99F",
+
+            /* ── SECUNDARIO: Oro imperial ──
+               #F0C040 → oro brillante (badges, acentos, énfasis)
+               #D4A017 → oro apagado (estados hover/dim)
+               #5C3D00 → container oscuro del oro
+               on-secondary #1A0A00 → texto muy oscuro sobre fondo dorado */
+            "secondary":                 "#F0C040",
+            "secondary-dim":             "#D4A017",
+            "secondary-fixed":           "#F0C040",
+            "secondary-fixed-dim":       "#D4A017",
+            "secondary-container":       "#5C3D00",
+            "on-secondary":              "#1A0A00",
+            "on-secondary-fixed":        "#1A0A00",
+            "on-secondary-container":    "#FFE9A0",
+
+            /* ── TERCIARIO: Jade ──
+               #6BAE7E → jade medio (barra de Comunicación, acento)
+               #4A7C59 → jade oscuro (states)
+               on-tertiary #0A1F10 → texto sobre jade */
+            "tertiary":                  "#6BAE7E",
+            "tertiary-dim":              "#4A7C59",
+            "tertiary-fixed":            "#A8D5B5",
+            "tertiary-fixed-dim":        "#6BAE7E",
+            "tertiary-container":        "#1E3D2A",
+            "on-tertiary":               "#0A1F10",
+            "on-tertiary-fixed":         "#0A1F10",
+            "on-tertiary-container":     "#B8DEAD",
+
+            /* ── SUPERFICIES: De más oscura a más clara ──
+               background #0D0500: fondo de la página (negro tinta)
+               surface     #150A02: superficie base
+               surface-dim #0D0500: igual que background
+               surface-bright #2A1408: superficies iluminadas
+               surface-variant #2A1408: variante para tarjetas/chips
+               surface-container-lowest #000000: negro puro
+               surface-container-low    #150A02: casi negro
+               surface-container        #1E0E05: muy oscuro
+               surface-container-high   #2E1810: terracota oscuro
+               surface-container-highest #3D2418: terracota medio
+               surface-tint: color para elevar superficies (= primario) */
+            "background":                "#0D0500",
+            "surface":                   "#150A02",
+            "surface-dim":               "#0D0500",
+            "surface-bright":            "#2A1408",
+            "surface-variant":           "#2A1408",
+            "surface-container-lowest":  "#000000",
+            "surface-container-low":     "#150A02",
+            "surface-container":         "#1E0E05",
+            "surface-container-high":    "#2E1810",
+            "surface-container-highest": "#3D2418",
+            "surface-tint":              "#E05C4A",
+
+            /* ── TEXTO ──
+               on-surface #FDF6E3: texto principal (marfil cálido)
+               on-surface-variant #C4A882: texto secundario (dorado apagado)
+               on-background: igual que on-surface
+               inverse-surface: para chips invertidos (marfil = claro)
+               inverse-on-surface: texto sobre fondo claro (terracota) */
+            "on-surface":                "#FDF6E3",
+            "on-surface-variant":        "#C4A882",
+            "on-background":             "#FDF6E3",
+            "inverse-surface":           "#FDF6E3",
+            "inverse-on-surface":        "#2A1408",
+
+            /* ── BORDES ──
+               outline #7A4A2A: borde estándar (terracota medio)
+               outline-variant #3D2010: borde más sutil (terracota oscuro) */
+            "outline":                   "#7A4A2A",
+            "outline-variant":           "#3D2010",
+
+            /* ── ERRORES ──
+               error #FF6B5B: rojo de error (más brillante que el primario)
+               error-container #5C1A12: fondo de mensajes de error */
+            "error":                     "#FF6B5B",
+            "error-dim":                 "#D94F40",
+            "error-container":           "#5C1A12",
+            "on-error":                  "#FDF6E3",
+            "on-error-container":        "#FFBCB5",
+          },
+          borderRadius: {
+            /* Sistema de radios: muy redondeados para un look moderno y amable.
+               DEFAULT (0.75rem = 12px): tarjetas pequeñas, chips, inputs.
+               lg (1.5rem = 24px): tarjetas medianas, modales internos.
+               xl (2rem = 32px): modales, secciones de hero.
+               full (9999px): pills/badges perfectamente ovalados. */
+            "DEFAULT": "0.75rem",
+            "lg":      "1.5rem",
+            "xl":      "2rem",
+            "full":    "9999px"
+          },
+          fontFamily: {
+            /* headline: Plus Jakarta Sans → títulos grandes, muy negros, en mayúsculas */
+            "headline": ["Plus Jakarta Sans"],
+            /* body: Be Vietnam Pro → texto de cuerpo, legible y moderno */
+            "body":     ["Be Vietnam Pro"],
+            /* label: Plus Jakarta Sans → etiquetas, badges, botones */
+            "label":    ["Plus Jakarta Sans"]
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- ── Estilos personalizados (animaciones, hover 3D, spinner, etc.) ── -->
+  <link rel="stylesheet" href="styles/styles.css"/>
+
+  <!-- ══════════════════════════════════════════════════════
+       ESTILOS INLINE PARA LA NAVEGACIÓN POR PÁGINAS
+       ──────────────────────────────────────────────────────
+       Gestiona la visibilidad de las 3 páginas virtuales.
+       .nav-tab:     estilos base de cada pestaña del nav
+       .nav-tab.active: pestaña activa (texto primario + borde inferior)
+  ══════════════════════════════════════════════════════ -->
+  <style>
+    /* Pestaña inactiva del nav: texto en variante de superficie */
+    .nav-tab {
+      position: relative;
+      color: #C4A882; /* on-surface-variant */
+      transition: color 0.2s ease;
+      padding-bottom: 4px;
+    }
+    /* Borde inferior decorativo (::after): oculto por defecto */
+    .nav-tab::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0; right: 0;
+      height: 2px;
+      background: #E05C4A; /* rojo lacado */
+      transform: scaleX(0); /* colapsa a ancho 0 */
+      transition: transform 0.2s ease;
+    }
+    /* Pestaña activa: texto rojo + borde inferior aparece */
+    .nav-tab.active {
+      color: #E05C4A; /* primario */
+    }
+    .nav-tab.active::after {
+      transform: scaleX(1); /* se expande al ancho completo */
+    }
+    /* Hover: muestra ligeramente el borde inferior */
+    .nav-tab:hover::after {
+      transform: scaleX(0.5);
+    }
+  </style>
+  
+</head>
+
+<!-- ══════════════════════════════════════════════════════
+     BODY
+     bg-background: fondo negro-tinta (#0D0500)
+     text-on-surface: texto marfil por defecto (#FDF6E3)
+     font-body: Be Vietnam Pro para todo el texto base
+     selection:bg-primary: al seleccionar texto → fondo rojo
+     selection:text-on-primary: texto seleccionado → marfil
+══════════════════════════════════════════════════════ -->
+<body class="bg-background text-on-surface font-body selection:bg-primary selection:text-on-primary">
+
+
+<!-- ══════════════════════════════════════════════════════
+     BARRA DE NAVEGACIÓN FIJA
+     ──────────────────────────────────────────────────────
+     fixed top-0 z-50: siempre visible por encima de todo el contenido.
+     backdrop-blur-xl: desenfoca el contenido detrás (efecto "vidrio").
+     bg-black/85: negro al 85% de opacidad (deja ver el blur).
+     shadow rojo sutil: refuerza la paleta sin ser agresivo.
+
+     ESTRUCTURA:
+       Logo (izquierda)  |  3 pestañas nav (centro)  |  Sign In + perfil (derecha)
+     Las 3 pestañas son los únicos links de navegación y controlan
+     las páginas virtuales mediante showPage().
+══════════════════════════════════════════════════════ -->
+<nav class="fixed top-0 w-full z-50 bg-black/85 backdrop-blur-xl shadow-[0_4px_24px_-4px_rgba(192,57,43,0.25)]">
+  <div class="flex justify-between items-center px-6 py-4 max-w-screen-2xl mx-auto">
+
+    <!-- Logo dorado: click vuelve a la página Horóscopo -->
+    <a href="#" onclick="showPage('horoscope'); return false;"
+       class="text-2xl font-black tracking-tighter uppercase font-headline hover:opacity-75 transition-opacity"
+       style="color:#F0C040;">
+      Neo Zodiac
+    </a>
+
+    <!-- ── PESTAÑAS DE NAVEGACIÓN PRINCIPAL ──
+         Cada pestaña llama a showPage() con el ID de la página destino.
+         El estado .active se gestiona en showPage() (sketch.js). -->
+    <div class="hidden md:flex items-center gap-8 text-sm tracking-tight font-bold">
+
+      <!-- Pestaña 1: Horóscopo → calculadora astral + detalle del signo -->
+      <button class="nav-tab active uppercase tracking-widest text-xs font-black"
+              id="tab-horoscope"
+              onclick="showPage('horoscope')">
+        Horóscopo
+      </button>
+
+      <!-- Pestaña 2: Compatibilidad → selector de signos + match cósmico -->
+      <button class="nav-tab uppercase tracking-widest text-xs font-black"
+              id="tab-compatibility"
+              onclick="showPage('compatibility')">
+        Compatibilidad
+      </button>
+
+      <!-- Pestaña 3: Daily Quest → misión diaria + barra de progreso -->
+      <button class="nav-tab uppercase tracking-widest text-xs font-black"
+              id="tab-quest"
+              onclick="showPage('quest')">
+        Daily Quest
+      </button>
+
+    </div>
+
+    <!-- Botón Sign In e ícono de perfil (abren el modal de login) -->
+    <div class="flex items-center gap-4">
+      <!-- Botón chunky: efecto 3D (ver styles.css .chunky-button)
+           box-shadow simula la profundidad / altura del botón -->
+      <button onclick="openLoginModal()"
+              class="bg-primary text-on-primary px-6 py-2 rounded-xl font-bold chunky-button active:scale-95 duration-200"
+              style="box-shadow:0 4px 0 0 #7A251C;">
+        Sign In
+      </button>
+      <!-- Ícono de cuenta: alternate CTA para abrir el login -->
+      <span class="material-symbols-outlined cursor-pointer hover:text-primary transition-colors text-on-surface-variant"
+            onclick="openLoginModal()">account_circle</span>
+    </div>
+
+  </div>
+</nav>
+
+
+<!-- ══════════════════════════════════════════════════════
+     MENÚ MÓVIL (hamburguesa) — 3 botones apilados verticalmente
+     Visible solo en pantallas pequeñas (md:hidden).
+     Controla las mismas páginas que el nav de escritorio.
+══════════════════════════════════════════════════════ -->
+<div class="md:hidden fixed top-[72px] left-0 right-0 z-40 flex justify-center gap-4 px-4 py-2"
+     style="background:rgba(0,0,0,0.9); border-bottom:1px solid rgba(122,74,42,0.3);">
+  <button class="text-xs font-black uppercase tracking-widest px-4 py-2 rounded-full border transition-colors"
+          id="mob-tab-horoscope"
+          onclick="showPage('horoscope')"
+          style="border-color:rgba(192,57,43,0.5); color:#E05C4A;">
+    Horóscopo
+  </button>
+  <button class="text-xs font-black uppercase tracking-widest px-4 py-2 rounded-full border transition-colors text-on-surface-variant"
+          id="mob-tab-compatibility"
+          onclick="showPage('compatibility')"
+          style="border-color:rgba(122,74,42,0.3);">
+    Compatibilidad
+  </button>
+  <button class="text-xs font-black uppercase tracking-widest px-4 py-2 rounded-full border transition-colors text-on-surface-variant"
+          id="mob-tab-quest"
+          onclick="showPage('quest')"
+          style="border-color:rgba(122,74,42,0.3);">
+    Daily Quest
+  </button>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     CONTENIDO PRINCIPAL
+     pt-24 (escritorio) / pt-36 (móvil): compensa nav fijo + menú móvil.
+══════════════════════════════════════════════════════ -->
+<main class="pt-24 md:pt-24" style="padding-top:6rem;">
+
+
+  <!-- ╔══════════════════════════════════════════════════════╗
+       ║  PÁGINA 1: HORÓSCOPO                                ║
+       ║  ID: page-horoscope                                 ║
+       ║  Contiene:                                          ║
+       ║   · Hero (rueda zodiacal + titular)                 ║
+       ║   · Calculadora astral (formulario de fecha)        ║
+       ║   · Grid de 12 signos zodiacales                    ║
+       ║   · Panel de detalle del signo seleccionado         ║
+       ╚══════════════════════════════════════════════════════╝ -->
+  <div id="page-horoscope">
+
+
+    <!-- ══════════════════════════════════════════════════════
+         SECCIÓN HERO
+         ──────────────────────────────────────────────────────
+         Primera pantalla visible al cargar la página.
+         min-h-[80vh]: ocupa al menos el 80% del viewport.
+         overflow-hidden: evita que los halos de fondo creen scroll.
+
+         ELEMENTOS DECORATIVOS DE FONDO:
+           · Halo radial rojo centrado (gradiente radial sutil)
+           · Patrón de cuadrícula dorada (repeating-linear-gradient)
+             Opacidad 0.025 = casi invisible, solo da textura.
+    ══════════════════════════════════════════════════════ -->
+    <section class="relative min-h-[80vh] flex flex-col items-center justify-center overflow-hidden px-6 py-16">
+
+      <!-- Halo radial rojo: irradia desde el centro, da profundidad cálida -->
+      <div class="absolute inset-0 -z-10"
+           style="background: radial-gradient(circle at center, rgba(192,57,43,0.1) 0%, transparent 65%);">
+      </div>
+
+      <!-- Patrón de cuadrícula decorativa (greca / celosía dorada)
+           Formado por dos repeating-linear-gradients perpendiculares.
+           Cada línea: 1px dorada cada 32px. Opacidad 2.5% = solo textura. -->
+      <div class="absolute inset-0 -z-10 opacity-[0.025]"
+           style="background-image:
+             repeating-linear-gradient(0deg, #F0C040 0px, #F0C040 1px, transparent 1px, transparent 32px),
+             repeating-linear-gradient(90deg, #F0C040 0px, #F0C040 1px, transparent 1px, transparent 32px);">
+      </div>
+
+      <div class="max-w-5xl w-full flex flex-col md:flex-row items-center gap-16">
+
+        <!-- ── TEXTO DEL HERO ── -->
+        <div class="flex-1 text-center md:text-left space-y-8">
+
+          <!-- Badge "Año del Caballo de Fuego 2026"
+               brightness_5: ícono de sol/brillo de Material Symbols
+               El sol referencia el elemento Fuego del Caballo de 2026. -->
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-black tracking-widest uppercase"
+               style="background:rgba(192,57,43,0.15); border-color:rgba(192,57,43,0.4); color:#F0C040;">
+            <span class="material-symbols-outlined text-sm">brightness_5</span>
+            2026 · AÑO DEL CABALLO DE FUEGO
+          </div>
+
+          <!-- Titular principal: DESCUBRE TU DESTINO CÓSMICO
+               text-5xl → text-8xl: crece en pantallas grandes.
+               tracking-tighter: letras muy juntas (estilo editorial).
+               "DESTINO" en rojo lacado para énfasis. -->
+          <h1 class="text-5xl md:text-8xl font-headline font-black tracking-tighter leading-none text-on-surface uppercase">
+            DESCUBRE TU
+            <span style="color:#E05C4A;">DESTINO</span>
+            CÓSMICO
+          </h1>
+
+          <!-- Subtítulo descriptivo -->
+          <p class="text-on-surface-variant text-lg md:text-xl max-w-lg leading-relaxed">
+            Explora la sabiduría milenaria del zodiaco chino con un toque digital.
+            Tu viaje místico comienza aquí.
+          </p>
+
+          <!-- Indicador de scroll:
+               animate-bounce: clase Tailwind que aplica un keyframe bounce CSS.
+               keyboard_double_arrow_down: ícono de doble flecha hacia abajo.
+               Invita al usuario a bajar a la calculadora astral. -->
+          <div class="flex items-center gap-3 pt-2 text-on-surface-variant text-sm">
+            <span class="material-symbols-outlined animate-bounce" style="color:#F0C040;">
+              keyboard_double_arrow_down
+            </span>
+            <span class="font-medium tracking-wide">Ingresa tu fecha para revelar tu signo</span>
+          </div>
+
+        </div>
+
+        <!-- ── RUEDA ZODIACAL ──
+             El <div id="p5-wheel-container"> es el contenedor del canvas.
+             initZodiacWheel() en sketch.js inyecta el canvas dinámicamente.
+             aspect-ratio:1 + max-width:450px = siempre cuadrado, máx 450px.
+             cursor:pointer indica que el canvas es clickeable (burst de partículas).
+             Ver styles.css: #p5-wheel-container canvas { border-radius:50% } -->
+        <div class="flex-1 w-full flex justify-center">
+          <div id="p5-wheel-container"
+               style="width:100%; max-width:450px; aspect-ratio:1; cursor:pointer;">
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         SECCIÓN: CALCULADORA ASTRAL (FORMULARIO)
+         ──────────────────────────────────────────────────────
+         Captura la fecha y lugar de nacimiento del usuario.
+         onsubmit → handleBirthFormSubmit() en sketch.js:
+           1. Extrae el año de la fecha
+           2. Muestra spinner en el botón (ver styles.css .spinner)
+           3. Tras 1.2s, calcula el signo y abre el modal de resultado
+
+         Canvas de constelaciones (#constellation-canvas):
+           Posición absoluta detrás del formulario.
+           pointer-events:none → no bloquea la interacción con el form.
+           initConstellations() en sketch.js lo anima.
+    ══════════════════════════════════════════════════════ -->
+    <section class="py-28 px-6 relative overflow-hidden" style="background:#0D0500;">
+
+      <!-- Canvas de constelaciones: capa decorativa absoluta de fondo -->
+      <div id="constellation-canvas"
+           style="position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none;">
+      </div>
+
+      <div class="max-w-4xl mx-auto" style="position:relative; z-index:1;">
+
+        <!-- Encabezado de la sección -->
+        <div class="text-center space-y-5 mb-14">
+
+          <!-- Badge "Calculadora Astral"
+               stars: ícono de estrellas de Material Symbols -->
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-black uppercase tracking-widest"
+               style="background:rgba(240,192,64,0.1); border-color:rgba(240,192,64,0.3); color:#F0C040;">
+            <span class="material-symbols-outlined text-sm">stars</span>
+            Calculadora Astral
+          </div>
+
+          <!-- Titular: la palabra "naciste" en rojo, italic para variedad -->
+          <h2 class="text-4xl md:text-6xl font-headline font-black tracking-tight text-on-surface uppercase italic">
+            ¿Cuándo <span style="color:#E05C4A;">naciste</span>?
+          </h2>
+
+          <p class="text-on-surface-variant text-lg max-w-md mx-auto leading-relaxed">
+            Necesitamos tus coordenadas temporales para alinear las estrellas con tu espíritu animal.
+          </p>
+
+        </div>
+
+        <!-- Tarjeta del formulario -->
+        <div class="rounded-3xl p-8 md:p-12 border-2 shadow-2xl relative"
+             style="background:#1E0E05; border-color:rgba(122,74,42,0.5);">
+
+          <!-- Halos decorativos de fondo (no interactivos, z-index negativo) -->
+          <div class="absolute -bottom-10 -right-10 w-40 h-40 blur-3xl rounded-full -z-10"
+               style="background:rgba(192,57,43,0.12);"></div>
+          <div class="absolute -top-10 -left-10 w-40 h-40 blur-3xl rounded-full -z-10"
+               style="background:rgba(240,192,64,0.08);"></div>
+
+          <!-- FORMULARIO: onsubmit → handleBirthFormSubmit() -->
+          <form id="birth-form" class="space-y-10" onsubmit="handleBirthFormSubmit(event)">
+
+            <!-- Grid de inputs: 1 col en móvil, 2 col en md+ -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+              <!-- Campo: Fecha de nacimiento
+                   type="date": input nativo del navegador (selector de calendario).
+                   chunky-input: efecto de hundimiento al focus (styles.css).
+                   required: validación HTML nativa. -->
+              <div class="space-y-3">
+                <label class="block font-headline font-black uppercase tracking-widest text-sm"
+                       style="color:#F0C040;" for="birth-date">
+                  Fecha de Nacimiento
+                </label>
+                <input class="w-full border-2 rounded-2xl p-6 text-xl font-bold focus:ring-0 text-on-surface chunky-input transition-all"
+                       style="background:#2E1810; border-color:rgba(122,74,42,0.5);"
+                       id="birth-date" required type="date"/>
+              </div>
+
+              <!-- Campo: Lugar de origen
+                   Tiene un ícono (location_on) posicionado absolutamente
+                   dentro del div padre (position:relative).
+                   pl-14: padding-left para no solapar con el ícono. -->
+              <div class="space-y-3">
+                <label class="block font-headline font-black uppercase tracking-widest text-sm"
+                       style="color:#F0C040;" for="birth-place">
+                  Lugar de Origen
+                </label>
+                <div class="relative">
+                  <input class="w-full border-2 rounded-2xl p-6 pl-14 text-xl font-bold focus:ring-0 text-on-surface placeholder:text-on-surface-variant/40 chunky-input transition-all"
+                         style="background:#2E1810; border-color:rgba(122,74,42,0.5);"
+                         id="birth-place" placeholder="Ciudad, País" required type="text"/>
+                  <!-- Ícono location_on: posicionado a la izquierda del input -->
+                  <span class="material-symbols-outlined absolute left-5 top-1/2 -translate-y-1/2 text-2xl"
+                        style="color:#E05C4A;">location_on</span>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Botón CALCULAR MI SIGNO
+                 id="calc-btn": referenciado en handleBirthFormSubmit() para
+                   · mostrar spinner mientras calcula
+                   · desactivar con btn.disabled=true (evita doble envío)
+                 id="calc-btn-text": texto cambia a "CALCULANDO..."
+                 id="calc-btn-icon": ícono cambia a spinner CSS
+                 bolt: ícono de rayo de Material Symbols
+                 group: clase Tailwind para activar group-hover en hijos
+                 group-hover:rotate-12: el ícono rota al hacer hover -->
+            <div class="flex flex-col items-center gap-5 pt-2">
+              <button type="submit" id="calc-btn"
+                      class="w-full md:w-auto text-on-primary px-16 py-6 rounded-2xl text-2xl font-black chunky-button flex items-center justify-center gap-4 group"
+                      style="background:#C0392B; box-shadow:0 4px 0 0 #7A251C;">
+                <span id="calc-btn-text">CALCULAR MI SIGNO</span>
+                <span class="material-symbols-outlined group-hover:rotate-12 transition-transform"
+                      id="calc-btn-icon">bolt</span>
+              </button>
+              <!-- Nota de privacidad: lock = ícono de candado -->
+              <p class="text-xs text-on-surface-variant/60 font-medium flex items-center gap-2">
+                <span class="material-symbols-outlined text-sm">lock</span>
+                Tus datos están protegidos por el cifrado astral.
+              </p>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         SECCIÓN: GRID DE LOS 12 SIGNOS ZODIACALES
+         ──────────────────────────────────────────────────────
+         12 tarjetas clickeables. Cada click llama a selectSign()
+         con los datos hardcodeados del signo como parámetros.
+         Parámetros de selectSign(nombre, emoji, descripción, colores, números, añoBase):
+           · nombre     → 'Rata', 'Buey', etc.
+           · emoji      → carácter emoji del animal
+           · descripción → texto de personalidad
+           · colores    → array ['Color1','Color2'] (colores de la suerte)
+           · números    → array ['n1','n2'] (números de la suerte)
+           · añoBase    → primer año del ciclo
+
+         El Caballo (posición 7 en el grid) tiene tratamiento especial:
+           · .active desde el inicio (ya seleccionado por defecto)
+           · Tarjeta más grande (p-8 vs p-6)
+           · Fondo rojo translúcido
+           · Badge dorado "2026"
+           · ID "horse-card" para referencia futura
+
+         ÍCONOS MATERIAL SYMBOLS USADOS:
+           pest_control_rodent: rata/ratón
+           agriculture:         buey/granja (tractor o herramienta agrícola)
+           emoji_nature:        tigre/naturaleza (mariposa pero referencia natural)
+           pets:                conejo/mascotas (huella de pata)
+           fireplace:           dragón/fuego (chimenea, evoca el fuego del dragón)
+           animation:           serpiente (curvas/movimiento sinuoso)
+           directions_run:      caballo (figura corriendo, dinamismo)
+           psychology:          cabra (mente creativa, cerebro)
+           smart_toy:           mono (juguete inteligente, ingenio)
+           egg_alt:             gallo (huevo, referencia al animal)
+           potted_plant:        perro (naturaleza, quietud, hogar)
+           savings:             cerdo (alcancía, abundancia)
+    ══════════════════════════════════════════════════════ -->
+    <section class="py-28 px-6" style="background:#150A02;">
+      <div class="max-w-screen-2xl mx-auto">
+
+        <!-- Encabezado de sección: título + badge año -->
+        <div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+          <div class="space-y-3">
+            <h2 class="text-4xl md:text-5xl font-headline font-extrabold tracking-tight text-on-surface">
+              Explora el Zodíaco
+            </h2>
+            <p class="text-on-surface-variant text-lg leading-relaxed">
+              Tu año de nacimiento revela tu espíritu animal.
+            </p>
+          </div>
+          <!-- Badge año: muestra el año actual resaltado -->
+          <span class="px-5 py-2 rounded-full text-xs font-black tracking-widest uppercase border"
+                style="background:rgba(192,57,43,0.15); border-color:rgba(192,57,43,0.4); color:#F0C040;">
+            2026 · AÑO DEL CABALLO
+          </span>
+        </div>
+
+        <!-- Grid de 12 tarjetas:
+             grid-cols-2 (móvil) → grid-cols-4 (tablet) → grid-cols-6 (desktop) -->
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4" id="zodiac-grid">
+
+          <!-- ── RATA ──
+               Años: 1924, 1936, 1948, 1960, 1972, 1984, 1996, 2008, 2020
+               Elemento: Agua | Mood: MENTE ÁGIL
+               Colores de suerte: Rojo, Azul | Números: 2, 3 -->
+          <div class="zodiac-card group p-6 rounded-lg border-b-4 transition-all cursor-pointer flex flex-col items-center gap-4 text-center"
+               style="background:#1E0E05; border-color:#3D2010;"
+               onclick="selectSign('Rata','🐭','Inteligente, adaptable y con gran instinto de supervivencia. Líder nato que sabe cuándo actuar.',['Rojo','Azul'],['2','3'],1924)">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform"
+                 style="background:#2E1810;">
+              <!-- pest_control_rodent: ícono de control de plagas/roedor -->
+              <span class="material-symbols-outlined text-4xl" style="color:#F0C040;">pest_control_rodent</span>
+            </div>
+            <span class="font-headline font-bold uppercase tracking-widest text-sm text-on-surface">Rata</span>
+          </div>
+
+          <!-- ── BUEY ──
+               Años: 1925, 1937, 1949, 1961, 1973, 1985, 1997, 2009, 2021
+               Elemento: Tierra | Mood: ROCA SÓLIDA
+               Colores: Blanco, Amarillo | Números: 1, 4 -->
+          <div class="zodiac-card group p-6 rounded-lg border-b-4 transition-all cursor-pointer flex flex-col items-center gap-4 text-center"
+               style="background:#1E0E05; border-color:#3D2010;"
+               onclick="selectSign('Buey','🐂','Trabajador incansable, confiable y metódico. Su paciencia le abre todas las puertas.',['Blanco','Amarillo'],['1','4'],1925)">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform"
+                 style="background:#2E1810;">
+              <!-- agriculture: herramienta agrícola, evoca el trabajo del campo -->
+              <span class="material-symbols-outlined text-4xl" style="color:#F0C040;">agriculture</span>
+            </div>
+            <span class="font-headline font-bold uppercase tracking-widest text-sm text-on-surface">Buey</span>
+          </div>
+
+          <!-- ── TIGRE ──
+               Años: 1926, 1938, 1950, 1962, 1974, 1986, 1998, 2010, 2022
+               Elemento: Madera | Mood: FUERZA TOTAL
+               Colores: Naranja, Verde | Números: 1, 3, 4 -->
+          <div class="zodiac-card group p-6 rounded-lg border-b-4 transition-all cursor-pointer flex flex-col items-center gap-4 text-center"
+               style="background:#1E0E05; border-color:#3D2010;"
+               onclick="selectSign('Tigre','🐯','Valiente, impulsivo y magnético. Protege ferozmente a quienes ama.',['Naranja','Verde'],['1','3','4'],1926)">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform"
+                 style="background:#2E1810;">
+              <!-- emoji_nature: naturaleza salvaje, evoca al tigre en su entorno -->
+              <span class="material-symbols-outlined text-4xl" style="color:#F0C040;">emoji_nature</span>
+            </div>
+            <span class="font-headline font-bold uppercase tracking-widest text-sm text-on-surface">Tigre</span>
+          </div>
+
+          <!-- ── CONEJO ──
+               Años: 1927, 1939, 1951, 1963, 1975, 1987, 1999, 2011, 2023
+               Elemento: Madera | Mood: PAZ INTERIOR
+               Colores: Rosa, Morado | Números: 3, 4, 9 -->
+          <div class="zodiac-card group p-6 rounded-lg border-b-4 transition-all cursor-pointer flex flex-col items-center gap-4 text-center"
+               style="background:#1E0E05; border-color:#3D2010;"
+               onclick="selectSign('Conejo','🐰','Diplomático, sensible y con fino gusto estético. Tiene el don de la paz y la armonía.',['Rosa','Morado'],['3','4','9'],1927)">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform"
+                 style="background:#2E1810;">
+              <!-- pets: huella de pata, referencia a animales domésticos/suaves -->
+              <span class="material-symbols-outlined text-4xl" style="color:#F0C040;">pets</span>
+            </div>
+            <span class="font-headline font-bold uppercase tracking-widest text-sm text-on-surface">Conejo</span>
+          </div>
+
+          <!-- ── DRAGÓN ──
+               Años: 1928, 1940, 1952, 1964, 1976, 1988, 2000, 2012, 2024
+               Elemento: Tierra | Mood: PURO FUEGO
+               Colores: Oro Imperial, Rojo | Números: 1, 6, 7
+               DATO: único animal mítico del zodíaco chino -->
+          <div class="zodiac-card group p-6 rounded-lg border-b-4 transition-all cursor-pointer flex flex-col items-center gap-4 text-center"
+               style="background:#1E0E05; border-color:#3D2010;"
+               onclick="selectSign('Dragón','🐉','El ser más poderoso del zodíaco. Carismático, apasionado y destinado a la grandeza.',['Oro Imperial','Rojo'],['1','6','7'],1928)">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform"
+                 style="background:#2E1810;">
+              <!-- fireplace: fuego/chimenea, evoca el fuego del dragón -->
+              <span class="material-symbols-outlined text-4xl" style="color:#F0C040;">fireplace</span>
+            </div>
+            <span class="font-headline font-bold uppercase tracking-widest text-sm text-on-surface">Dragón</span>
+          </div>
+
+          <!-- ── SERPIENTE ──
+               Años: 1929, 1941, 1953, 1965, 1977, 1989, 2001, 2013, 2025
+               Elemento: Fuego | Mood: SABIDURÍA PURA
+               Colores: Negro, Rojo | Números: 2, 8, 9 -->
+          <div class="zodiac-card group p-6 rounded-lg border-b-4 transition-all cursor-pointer flex flex-col items-center gap-4 text-center"
+               style="background:#1E0E05; border-color:#3D2010;"
+               onclick="selectSign('Serpiente','🐍','Sabia, intuitiva y misteriosa. Su inteligencia silenciosa conquista sin hacer ruido.',['Negro','Rojo'],['2','8','9'],1929)">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform"
+                 style="background:#2E1810;">
+              <!-- animation: curvas y movimiento, evoca el deslizarse de la serpiente -->
+              <span class="material-symbols-outlined text-4xl" style="color:#F0C040;">animation</span>
+            </div>
+            <span class="font-headline font-bold uppercase tracking-widest text-sm text-on-surface">Serpiente</span>
+          </div>
+
+          <!-- ══════════════════════════════════════
+               CABALLO — DESTACADO (año 2026)
+               ──────────────────────────────────────
+               Años: 1930, 1942, 1954, 1966, 1978, 1990, 2002, 2014, 2026
+               Elemento: Fuego (2026 = Caballo de Fuego, el más poderoso)
+               Mood: ESPÍRITU LIBRE
+               Colores: Amarillo, Verde | Números: 2, 3, 7
+
+               DIFERENCIAS visuales vs otras tarjetas:
+               · .active desde el inicio (seleccionado por defecto)
+               · p-8 (padding más grande que p-6 del resto)
+               · border-color:#C0392B (rojo lacado en vez de terracota)
+               · outline adicional (anillo doble de borde)
+               · w-20 h-20 (avatar más grande que w-16 h-16)
+               · FILL 1 en el ícono (relleno sólido)
+               · Badge "2026" en dorado
+               · ID "horse-card" para JS
+          ══════════════════════════════════════ -->
+          <div class="zodiac-card active group p-8 rounded-lg border-b-4 transition-all cursor-pointer flex flex-col items-center gap-4 text-center shadow-2xl"
+               id="horse-card"
+               style="background:rgba(192,57,43,0.18); border-color:#C0392B;
+                      outline:2px solid rgba(192,57,43,0.4);"
+               onclick="selectSign('Caballo','🐎','Enérgico, libre y aventurero. Su espíritu salvaje inspira a todos a su alrededor.',['Amarillo','Verde'],['2','3','7'],1930)">
+            <div class="w-20 h-20 rounded-full flex items-center justify-center"
+                 style="background:#C0392B;">
+              <!-- directions_run: figura corriendo, evoca la energía y velocidad del caballo
+                   FILL 1: ícono completamente relleno (más impactante que el outline) -->
+              <span class="material-symbols-outlined text-5xl text-on-primary"
+                    style="font-variation-settings:'FILL' 1;">directions_run</span>
+            </div>
+            <span class="font-headline font-black uppercase tracking-widest text-sm"
+                  style="color:#E05C4A;">Caballo</span>
+            <!-- Badge año: solo aparece en el Caballo (año actual) -->
+            <span class="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full"
+                  style="background:rgba(240,192,64,0.2); color:#F0C040;">2026</span>
+          </div>
+
+          <!-- ── CABRA ──
+               Años: 1931, 1943, 1955, 1967, 1979, 1991, 2003, 2015, 2027
+               Elemento: Tierra | Mood: ALMA CREATIVA
+               Colores: Verde, Rojo | Números: 2, 7
+               También llamada "Oveja" en algunas traducciones. -->
+          <div class="zodiac-card group p-6 rounded-lg border-b-4 transition-all cursor-pointer flex flex-col items-center gap-4 text-center"
+               style="background:#1E0E05; border-color:#3D2010;"
+               onclick="selectSign('Cabra','🐐','Creativa, compasiva y soñadora. Su arte y sensibilidad tocan el alma de todos.',['Verde','Rojo'],['2','7'],1931)">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform"
+                 style="background:#2E1810;">
+              <!-- psychology: cerebro/mente, evoca la profundidad creativa de la Cabra -->
+              <span class="material-symbols-outlined text-4xl" style="color:#F0C040;">psychology</span>
+            </div>
+            <span class="font-headline font-bold uppercase tracking-widest text-sm text-on-surface">Cabra</span>
+          </div>
+
+          <!-- ── MONO ──
+               Años: 1932, 1944, 1956, 1968, 1980, 1992, 2004, 2016, 2028
+               Elemento: Metal | Mood: GENIO PURO
+               Colores: Dorado, Azul | Números: 1, 7, 8 -->
+          <div class="zodiac-card group p-6 rounded-lg border-b-4 transition-all cursor-pointer flex flex-col items-center gap-4 text-center"
+               style="background:#1E0E05; border-color:#3D2010;"
+               onclick="selectSign('Mono','🐒','Curioso, ingenioso y lleno de humor. Su agilidad mental no tiene límites.',['Dorado','Azul'],['1','7','8'],1932)">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform"
+                 style="background:#2E1810;">
+              <!-- smart_toy: juguete inteligente, evoca el ingenio y la curiosidad del Mono -->
+              <span class="material-symbols-outlined text-4xl" style="color:#F0C040;">smart_toy</span>
+            </div>
+            <span class="font-headline font-bold uppercase tracking-widest text-sm text-on-surface">Mono</span>
+          </div>
+
+          <!-- ── GALLO ──
+               Años: 1933, 1945, 1957, 1969, 1981, 1993, 2005, 2017, 2029
+               Elemento: Metal | Mood: LUZ PROPIA
+               Colores: Dorado, Rojo | Números: 5, 7, 8 -->
+          <div class="zodiac-card group p-6 rounded-lg border-b-4 transition-all cursor-pointer flex flex-col items-center gap-4 text-center"
+               style="background:#1E0E05; border-color:#3D2010;"
+               onclick="selectSign('Gallo','🐓','Puntual, perfeccionista y muy directo. Su brillo natural llama la atención en cualquier lugar.',['Dorado','Rojo'],['5','7','8'],1933)">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform"
+                 style="background:#2E1810;">
+              <!-- egg_alt: huevo, referencia directa al animal (pone huevos, anuncia el amanecer) -->
+              <span class="material-symbols-outlined text-4xl" style="color:#F0C040;">egg_alt</span>
+            </div>
+            <span class="font-headline font-bold uppercase tracking-widest text-sm text-on-surface">Gallo</span>
+          </div>
+
+          <!-- ── PERRO ──
+               Años: 1934, 1946, 1958, 1970, 1982, 1994, 2006, 2018, 2030
+               Elemento: Tierra | Mood: LEALTAD TOTAL
+               Colores: Verde, Rojo | Números: 3, 4, 9 -->
+          <div class="zodiac-card group p-6 rounded-lg border-b-4 transition-all cursor-pointer flex flex-col items-center gap-4 text-center"
+               style="background:#1E0E05; border-color:#3D2010;"
+               onclick="selectSign('Perro','🐕','Leal, honesto y protector. Su corazón es tan grande como su sentido de justicia.',['Verde','Rojo'],['3','4','9'],1934)">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform"
+                 style="background:#2E1810;">
+              <!-- potted_plant: hogar y naturaleza, evoca la quietud y lealtad del Perro guardián -->
+              <span class="material-symbols-outlined text-4xl" style="color:#F0C040;">potted_plant</span>
+            </div>
+            <span class="font-headline font-bold uppercase tracking-widest text-sm text-on-surface">Perro</span>
+          </div>
+
+          <!-- ── CERDO ──
+               Años: 1935, 1947, 1959, 1971, 1983, 1995, 2007, 2019, 2031
+               Elemento: Agua | Mood: CORAZÓN NOBLE
+               Colores: Gris, Oro | Números: 2, 5, 8
+               También llamado "Jabalí" en algunas traducciones. -->
+          <div class="zodiac-card group p-6 rounded-lg border-b-4 transition-all cursor-pointer flex flex-col items-center gap-4 text-center"
+               style="background:#1E0E05; border-color:#3D2010;"
+               onclick="selectSign('Cerdo','🐷','Generoso, noble y con gran corazón. Su abundancia interior se comparte con el mundo.',['Gris','Oro'],['2','5','8'],1935)">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform"
+                 style="background:#2E1810;">
+              <!-- savings: alcancía (cofre de cerdito), evoca la abundancia y generosidad del Cerdo -->
+              <span class="material-symbols-outlined text-4xl" style="color:#F0C040;">savings</span>
+            </div>
+            <span class="font-headline font-bold uppercase tracking-widest text-sm text-on-surface">Cerdo</span>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         SECCIÓN: DETALLE DEL SIGNO SELECCIONADO
+         ──────────────────────────────────────────────────────
+         ID "sign-detail": destino de scroll al hacer click en tarjeta.
+         Todos los id="detail-*" son actualizados por selectSign() en sketch.js.
+
+         PANEL IZQUIERDO: datos textuales del signo
+           detail-title / detail-element: "ERES ESPÍRITU LIBRE"
+           detail-subtitle: nombre y primera frase de la descripción
+           detail-description: descripción completa
+           detail-color: colores de la suerte
+           detail-numbers: números de la suerte
+
+         PANEL DERECHO: emoji grande con animación pulse-orb
+           detail-emoji-display: emoji con glow rojo y pulso CSS
+           detail-sign-name: nombre en dorado
+           detail-mood: nombre + emoji (ej: "Caballo 🐎")
+
+         Los ornamentos ✦ de las esquinas son puramente decorativos.
+         La línea divisoria inferior y el gradiente rojo superior derecho
+         son detalles de profundidad visual.
+    ══════════════════════════════════════════════════════ -->
+    <section class="py-28 px-6" id="sign-detail" style="background:#0D0500;">
+      <div class="max-w-screen-2xl mx-auto">
+        <div class="rounded-2xl p-8 md:p-16 flex flex-col lg:flex-row gap-16 items-center overflow-hidden relative"
+             style="background:#1E0E05; border:1px solid rgba(122,74,42,0.35);">
+
+          <!-- Gradiente decorativo: halo rojo en esquina superior derecha -->
+          <div class="absolute top-0 right-0 w-1/2 h-full opacity-10 pointer-events-none"
+               style="background: radial-gradient(circle at top right, #C0392B 0%, transparent 70%);">
+          </div>
+
+          <!-- PANEL IZQUIERDO -->
+          <div class="lg:w-1/2 space-y-8 relative z-10">
+
+            <!-- Badge "Tu Guardián Seleccionado" -->
+            <div class="inline-block px-4 py-1.5 rounded-full text-xs font-black tracking-widest uppercase"
+                 style="background:rgba(192,57,43,0.2); color:#E05C4A;">
+              Tu Guardián Seleccionado
+            </div>
+
+            <!-- Titular: "ERES [MOOD]" — el mood viene de ZODIAC_MOODS en sketch.js -->
+            <h2 class="text-5xl md:text-7xl font-headline font-black leading-none italic uppercase text-on-surface">
+              ERES <span class="not-italic" style="color:#E05C4A;" id="detail-element">ESPÍRITU LIBRE</span>
+            </h2>
+
+            <!-- Descripción (subtitle = primera frase, description = texto completo) -->
+            <div class="space-y-4">
+              <p class="text-xl text-on-surface leading-relaxed font-bold" id="detail-subtitle">
+                El Caballo: Enérgico, libre y aventurero.
+              </p>
+              <p class="text-on-surface-variant leading-relaxed text-base" id="detail-description">
+                En 2026, las estrellas potencian tu espíritu salvaje e indomable.
+              </p>
+            </div>
+
+            <!-- Badges de suerte -->
+            <div class="flex flex-wrap gap-4 pt-2">
+              <div class="px-6 py-4 rounded-xl flex flex-col gap-2"
+                   style="background:#2E1810; border-left:4px solid #F0C040;">
+                <span class="text-on-surface-variant text-xs font-bold uppercase tracking-wider">Color de Suerte</span>
+                <span class="font-black text-base" style="color:#F0C040;" id="detail-color">Amarillo · Verde</span>
+              </div>
+              <div class="px-6 py-4 rounded-xl flex flex-col gap-2"
+                   style="background:#2E1810; border-left:4px solid #E05C4A;">
+                <span class="text-on-surface-variant text-xs font-bold uppercase tracking-wider">Números Clave</span>
+                <span class="font-black text-base" style="color:#E05C4A;" id="detail-numbers">2, 3, 7</span>
+              </div>
+            </div>
+
+            <!-- Botón: ir a la página de Compatibilidad -->
+            <button onclick="showPage('compatibility')"
+                    class="mt-2 inline-flex items-center gap-2 px-6 py-3 rounded-xl border transition-all text-sm font-bold text-on-surface"
+                    style="background:#2E1810; border-color:rgba(122,74,42,0.5);"
+                    onmouseenter="this.style.borderColor='#E05C4A'"
+                    onmouseleave="this.style.borderColor='rgba(122,74,42,0.5)'">
+              <!-- favorite: ícono de corazón, asociado a la sección de compatibilidad -->
+              <span class="material-symbols-outlined text-lg" style="color:#E05C4A;">favorite</span>
+              Ver compatibilidad
+            </button>
+
+          </div>
+
+          <!-- PANEL DERECHO: emoji visual -->
+          <div class="lg:w-1/2">
+            <div class="relative w-full aspect-square rounded-3xl overflow-hidden flex items-center justify-center"
+                 style="background: radial-gradient(circle at 40% 40%, #2A1408 0%, #0D0500 100%);
+                        border: 2px solid rgba(122,74,42,0.35);">
+
+              <div class="text-center space-y-5 p-8 relative z-10">
+
+                <!-- Emoji grande con:
+                     · drop-shadow rojo (glow alrededor del emoji)
+                     · animation: pulse-orb 3s (latido CSS, ver styles.css) -->
+                <div id="detail-emoji-display"
+                     class="text-9xl leading-none select-none"
+                     style="filter: drop-shadow(0 0 35px rgba(192,57,43,0.7));
+                            animation: pulse-orb 3s ease-in-out infinite;">
+                  🐎
+                </div>
+
+                <!-- Nombre del signo en dorado (mayúsculas) -->
+                <div id="detail-sign-name"
+                     class="text-2xl font-headline font-black uppercase tracking-widest"
+                     style="color:#F0C040;">
+                  CABALLO
+                </div>
+
+                <!-- Línea divisoria decorativa dorada (fade lateral) -->
+                <div class="w-16 h-0.5 mx-auto"
+                     style="background: linear-gradient(to right, transparent, #F0C040, transparent);">
+                </div>
+
+                <!-- Mood text: "Caballo 🐎" (nombre + emoji) -->
+                <p class="text-on-surface-variant text-sm font-medium" id="detail-mood">Caballo 🐎</p>
+
+              </div>
+
+              <!-- Ornamentos ✦ decorativos en las 4 esquinas (puramente visual) -->
+              <div class="absolute top-4 left-4 text-xl opacity-20 select-none" style="color:#F0C040;">✦</div>
+              <div class="absolute top-4 right-4 text-xl opacity-20 select-none" style="color:#F0C040;">✦</div>
+              <div class="absolute bottom-4 left-4 text-xl opacity-20 select-none" style="color:#F0C040;">✦</div>
+              <div class="absolute bottom-4 right-4 text-xl opacity-20 select-none" style="color:#F0C040;">✦</div>
+
+              <!-- Línea de brillo rojo en la parte inferior de la tarjeta -->
+              <div class="absolute bottom-0 left-0 right-0 h-px"
+                   style="background: linear-gradient(to right, transparent, rgba(192,57,43,0.5), transparent);">
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </div>
+  <!-- fin page-horoscope -->
+
+
+  <!-- ╔══════════════════════════════════════════════════════╗
+       ║  PÁGINA 2: COMPATIBILIDAD                           ║
+       ║  ID: page-compatibility (oculta por defecto)        ║
+       ║  Contiene:                                          ║
+       ║   · Selector de dos signos (tarjetas)               ║
+       ║   · Botón "CALCULAR MATCH"                          ║
+       ║   · Panel de resultados (oculto hasta calcular)     ║
+       ║   · Popup selector de signo (#compat-picker)        ║
+       ╚══════════════════════════════════════════════════════╝ -->
+  <div id="page-compatibility" style="display:none;">
+
+    <!-- ══════════════════════════════════════════════════════
+         SECCIÓN: COMPATIBILIDAD CÓSMICA
+         ──────────────────────────────────────────────────────
+         FLUJO COMPLETO:
+           1. El usuario hace click en "Cambiar" de cualquier tarjeta
+              → openCompatPicker(slot) abre el popup selector
+           2. En el popup, elige un signo → closeCompatPicker()
+              asigna el signo al slot y actualiza la tarjeta
+           3. Click en "CALCULAR MATCH" → calcCompatibility()
+              lee los dos signos de compatSigns{}, genera resultado,
+              actualiza el panel #compat-result y lo hace visible
+
+         Los datos de compatibilidad están en COMPAT_TABLE (sketch.js).
+         Los pares no definidos usan fórmula genérica (getCompatData).
+    ══════════════════════════════════════════════════════ -->
+    <section class="py-28 px-6" style="background:#150A02; min-height:100vh;">
+      <div class="max-w-4xl mx-auto">
+
+        <!-- Encabezado de la sección -->
+        <div class="text-center space-y-5 mb-16">
+
+          <!-- Badge "Match Cósmico"
+               favorite: ícono de corazón de Material Symbols -->
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-black uppercase tracking-widest"
+               style="background:rgba(240,192,64,0.1); border-color:rgba(240,192,64,0.3); color:#F0C040;">
+            <span class="material-symbols-outlined text-sm">favorite</span>
+            Match Cósmico
+          </div>
+
+          <h2 class="text-4xl md:text-7xl font-headline font-black tracking-tighter uppercase text-on-surface">
+            ¿Vibran en la misma
+            <span style="color:#E05C4A;">frecuencia</span>?
+          </h2>
+
+          <p class="text-on-surface-variant text-lg max-w-lg mx-auto leading-relaxed">
+            Descubre si tus energías se alinean con las de otro espíritu animal del cosmos chino.
+          </p>
+
+        </div>
+
+        <!-- ── SELECTORES: dos tarjetas de signos ──
+             grid md:grid-cols-11: la columna central (col-span-1)
+             alberga el ícono de rayo separando las dos tarjetas. -->
+        <div class="grid grid-cols-1 md:grid-cols-11 gap-4 items-center mb-12">
+
+          <!-- Tarjeta Signo 1 (por defecto: Caballo) -->
+          <div class="md:col-span-5 rounded-2xl p-8 text-center flex flex-col items-center gap-6 border-2"
+               style="background:#1E0E05; border-color:rgba(122,74,42,0.5);"
+               id="compat-card-1">
+            <div class="w-28 h-28 rounded-full flex items-center justify-center transition-transform hover:scale-110"
+                 style="background:#2E1810;" id="compat-icon-1">
+              <span class="text-5xl">🐎</span>
+            </div>
+            <div class="space-y-1">
+              <h3 class="font-headline text-2xl font-extrabold uppercase tracking-tight text-on-surface"
+                  id="compat-name-1">Caballo</h3>
+              <p class="text-xs font-bold tracking-widest uppercase text-on-surface-variant"
+                 id="compat-element-1">Elemento Fuego</p>
+            </div>
+            <!-- Botón "Cambiar": abre el picker para el slot 1
+                 onmouseenter/leave: cambia el color del borde con JS inline
+                 (más rápido que una clase CSS para este micro-efecto) -->
+            <button onclick="openCompatPicker(1)"
+                    class="px-6 py-2 rounded-full text-sm font-bold border transition-all text-on-surface-variant hover:text-on-surface"
+                    style="background:#2E1810; border-color:rgba(122,74,42,0.5);"
+                    onmouseenter="this.style.borderColor='#E05C4A'"
+                    onmouseleave="this.style.borderColor='rgba(122,74,42,0.5)'">
+              Cambiar
+            </button>
+          </div>
+
+          <!-- Ícono central de rayo (separador visual entre los dos signos) -->
+          <div class="md:col-span-1 flex justify-center py-4">
+            <div class="p-4 rounded-full"
+                 style="background:rgba(192,57,43,0.3); box-shadow:0 0 30px rgba(192,57,43,0.4);">
+              <!-- bolt: ícono de rayo, simboliza la chispa entre los dos signos -->
+              <span class="material-symbols-outlined text-4xl font-black"
+                    style="color:#E05C4A;">bolt</span>
+            </div>
+          </div>
+
+          <!-- Tarjeta Signo 2 (por defecto: Dragón) -->
+          <div class="md:col-span-5 rounded-2xl p-8 text-center flex flex-col items-center gap-6 border-2"
+               style="background:#1E0E05; border-color:rgba(122,74,42,0.5);"
+               id="compat-card-2">
+            <div class="w-28 h-28 rounded-full flex items-center justify-center transition-transform hover:scale-110"
+                 style="background:#2E1810;" id="compat-icon-2">
+              <span class="text-5xl">🐉</span>
+            </div>
+            <div class="space-y-1">
+              <h3 class="font-headline text-2xl font-extrabold uppercase tracking-tight text-on-surface"
+                  id="compat-name-2">Dragón</h3>
+              <p class="text-xs font-bold tracking-widest uppercase text-on-surface-variant"
+                 id="compat-element-2">Elemento Tierra</p>
+            </div>
+            <button onclick="openCompatPicker(2)"
+                    class="px-6 py-2 rounded-full text-sm font-bold border transition-all text-on-surface-variant hover:text-on-surface"
+                    style="background:#2E1810; border-color:rgba(122,74,42,0.5);"
+                    onmouseenter="this.style.borderColor='#E05C4A'"
+                    onmouseleave="this.style.borderColor='rgba(122,74,42,0.5)'">
+              Cambiar
+            </button>
+          </div>
+
+        </div>
+
+        <!-- ── BOTÓN CALCULAR MATCH ──
+             auto_awesome: ícono de estrella mágica/chispa
+             calcCompatibility(): calcula el % y muestra el panel de resultado -->
+        <div class="flex justify-center mb-12">
+          <button onclick="calcCompatibility()"
+                  class="text-on-primary px-12 py-5 rounded-2xl text-xl font-black chunky-button flex items-center gap-3"
+                  style="background:#C0392B; box-shadow:0 4px 0 0 #7A251C;">
+            <span class="material-symbols-outlined">auto_awesome</span>
+            CALCULAR MATCH
+          </button>
+        </div>
+
+        <!-- ── PANEL DE RESULTADOS ──
+             display:none por defecto.
+             calcCompatibility() lo hace visible con fade-in.
+             Contiene:
+               · Porcentaje + título + descripción del match
+               · Círculo SVG animado (stroke-dashoffset)
+               · 3 barras de métricas (Pasión, Lealtad, Comunicación)
+             El botón "Compartir Match" usa shareResult() (reutiliza el de modales). -->
+        <div id="compat-result"
+             class="rounded-2xl p-10 border"
+             style="background:#1E0E05; border-color:rgba(122,74,42,0.5); display:none;">
+
+          <!-- Fila: texto (izquierda) + círculo SVG (derecha) -->
+          <div class="flex flex-col md:flex-row items-center justify-between gap-10 mb-10">
+
+            <!-- Texto del resultado -->
+            <div class="text-center md:text-left flex-1 space-y-4">
+              <h3 class="font-headline text-5xl font-black uppercase" style="color:#F0C040;"
+                  id="compat-pct-label">85% Match</h3>
+              <p class="font-bold text-2xl uppercase tracking-tighter text-on-surface"
+                 id="compat-title-label">Duo Explosivo</p>
+              <p class="text-on-surface-variant leading-relaxed text-base"
+                 id="compat-desc-label">
+                Una combinación de alta intensidad que desbloquea poderes cósmicos inimaginables.
+              </p>
+            </div>
+
+            <!-- Círculo SVG de progreso animado:
+                 viewBox="0 0 96 96" → espacio de coordenadas del SVG
+                 -rotate-90: rota 90° para que el arco empiece arriba (como un reloj)
+                 sin -rotate-90: empieza en las 3 en punto (posición por defecto del SVG)
+
+                 GEOMETRÍA:
+                 cx=48 cy=48 r=40 → circunferencia = 2π×40 ≈ 251
+                 stroke-dasharray="251" → el dash total = toda la circunferencia
+                 stroke-dashoffset: controla cuánto del dash está desplazado
+                   dashoffset=0   → arco completo (100%)
+                   dashoffset=38  → 85% del arco (default display)
+                   dashoffset=251 → sin arco (0%)
+                 JS calcula: offset = 251 - (251 × pct/100)
+                 stroke-linecap: round → extremos del arco redondeados -->
+            <div class="relative w-44 h-44 shrink-0 flex items-center justify-center">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 96 96">
+                <!-- Pista base: círculo completo en terracota oscuro (fondo del arco) -->
+                <circle cx="48" cy="48" r="40" fill="transparent"
+                        stroke="#3D2010" stroke-width="8"/>
+                <!-- Arco de progreso: stroke-dashoffset se actualiza por calcCompatibility() -->
+                <circle cx="48" cy="48" r="40" fill="transparent"
+                        stroke="#E05C4A" stroke-width="8"
+                        stroke-linecap="round"
+                        stroke-dasharray="251"
+                        stroke-dashoffset="38"
+                        id="compat-circle"
+                        style="transition: stroke-dashoffset 0.8s ease;"/>
+              </svg>
+              <!-- Ícono centrado dentro del círculo SVG -->
+              <span class="absolute inset-0 flex items-center justify-center">
+                <!-- auto_awesome: estrella mágica/chispa, visual del match -->
+                <span class="material-symbols-outlined text-6xl" style="color:#F0C040;">auto_awesome</span>
+              </span>
+            </div>
+
+          </div>
+
+          <!-- Métricas individuales: 3 barras de progreso -->
+          <div class="grid md:grid-cols-3 gap-6 mb-10">
+
+            <!-- Pasión: borde izquierdo rojo, porcentaje en rojo -->
+            <div class="p-6 rounded-xl space-y-4"
+                 style="background:#2E1810; border-left:4px solid #E05C4A;">
+              <div class="flex justify-between items-center">
+                <span class="font-headline font-extrabold uppercase tracking-tight text-on-surface text-sm">Pasión</span>
+                <span class="font-black text-sm" style="color:#E05C4A;" id="compat-passion-pct">95%</span>
+              </div>
+              <!-- Barra: width animado por setMetric() con transition:0.7s en el HTML -->
+              <div class="h-3 w-full rounded-full overflow-hidden" style="background:#3D2010;">
+                <div class="h-full rounded-full transition-all duration-700"
+                     style="background:#E05C4A;"
+                     id="compat-passion-bar"></div>
+              </div>
+            </div>
+
+            <!-- Lealtad: borde izquierdo dorado, porcentaje en dorado -->
+            <div class="p-6 rounded-xl space-y-4"
+                 style="background:#2E1810; border-left:4px solid #F0C040;">
+              <div class="flex justify-between items-center">
+                <span class="font-headline font-extrabold uppercase tracking-tight text-on-surface text-sm">Lealtad</span>
+                <span class="font-black text-sm" style="color:#F0C040;" id="compat-loyalty-pct">80%</span>
+              </div>
+              <div class="h-3 w-full rounded-full overflow-hidden" style="background:#3D2010;">
+                <div class="h-full rounded-full transition-all duration-700"
+                     style="background:#F0C040;"
+                     id="compat-loyalty-bar"></div>
+              </div>
+            </div>
+
+            <!-- Comunicación: borde izquierdo jade (#6BAE7E), porcentaje en jade -->
+            <div class="p-6 rounded-xl space-y-4"
+                 style="background:#2E1810; border-left:4px solid #6BAE7E;">
+              <div class="flex justify-between items-center">
+                <span class="font-headline font-extrabold uppercase tracking-tight text-on-surface text-sm">Comunicación</span>
+                <span class="font-black text-sm" style="color:#6BAE7E;" id="compat-comm-pct">70%</span>
+              </div>
+              <div class="h-3 w-full rounded-full overflow-hidden" style="background:#3D2010;">
+                <div class="h-full rounded-full transition-all duration-700"
+                     style="background:#6BAE7E;"
+                     id="compat-comm-bar"></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Botón de acción: Compartir Match -->
+          <div class="flex justify-center">
+            <button onclick="shareResult()"
+                    class="w-full md:w-auto font-headline font-bold text-base px-10 py-4 rounded-xl border-b-4 uppercase tracking-tighter text-on-surface transition-colors"
+                    style="background:#2E1810; border-color:#3D2010;">
+              Compartir Match
+            </button>
+          </div>
+
+        </div>
+
+        <!-- ── POPUP SELECTOR DE SIGNO ──
+             Aparece al hacer click en "Cambiar" de cualquier tarjeta.
+             openCompatPicker(slot) lo muestra y almacena el slot activo.
+             Al elegir un signo → closeCompatPicker() actualiza la tarjeta.
+             Cerrar con botón X → closeCompatPicker() sin cambios.
+             display:none (en lugar de opacity:0) evita que el popup
+             interfiera con el scroll cuando está cerrado. -->
+        <div id="compat-picker"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4"
+             style="background:rgba(13,5,0,0.92); backdrop-filter:blur(8px); display:none;">
+          <div class="rounded-3xl p-8 max-w-lg w-full border-2 shadow-2xl relative"
+               style="background:#1E0E05; border-color:rgba(122,74,42,0.6); max-height:85vh; overflow-y:auto;">
+            <!-- Botón cerrar: top-4 right-4, círculo terracota -->
+            <button onclick="closeCompatPicker()"
+                    class="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-colors text-on-surface-variant"
+                    style="background:#2E1810;">
+              <!-- close: ícono X de Material Symbols -->
+              <span class="material-symbols-outlined">close</span>
+            </button>
+            <h3 class="text-2xl font-headline font-black uppercase mb-6 text-on-surface">
+              Elige un Signo
+            </h3>
+            <!-- Grid llenado dinámicamente por openCompatPicker() en sketch.js
+                 3 columnas × 4 filas = 12 signos -->
+            <div class="grid grid-cols-3 gap-3" id="compat-picker-grid"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+  <!-- fin page-compatibility -->
+
+
+  <!-- ╔══════════════════════════════════════════════════════╗
+       ║  PÁGINA 3: DAILY QUEST                              ║
+       ║  ID: page-quest (oculta por defecto)                ║
+       ║  Contiene:                                          ║
+       ║   · Tarjeta de misión con medalla                   ║
+       ║   · Barra de progreso animada (CSS keyframe)        ║
+       ║   · Contador numérico (JS counter)                  ║
+       ║   · Botón "RECLAMAR SUERTE"                         ║
+       ╚══════════════════════════════════════════════════════╝ -->
+  <div id="page-quest" style="display:none;">
+
+    <!-- ══════════════════════════════════════════════════════
+         SECCIÓN: GAMIFICACIÓN — DAILY QUEST
+         ──────────────────────────────────────────────────────
+         Al cargar la página (DOMContentLoaded en sketch.js):
+           · La barra anima de 0% → 67% (CSS @keyframes progressFill)
+           · El contador sube de 0 → 67 en 1.5 segundos
+
+         Al click en "RECLAMAR SUERTE" → claimReward():
+           · La barra salta al 100% (transición CSS directa)
+           · El botón se desactiva y muestra "✅ RECLAMADO"
+
+         ESTRUCTURA VISUAL:
+           [Medalla con badge "NEW!"] [Texto + barra] [Botón]
+           flex-col en móvil, flex-row en md+
+    ══════════════════════════════════════════════════════ -->
+    <section class="py-28 px-6" style="background:#0D0500; min-height:100vh;">
+      <div class="max-w-4xl mx-auto">
+        <div class="rounded-2xl p-10 border-4 shadow-2xl relative overflow-hidden"
+             style="background:#150A02; border-color:rgba(240,192,64,0.2);">
+
+          <div class="flex flex-col md:flex-row items-center gap-12 text-center md:text-left">
+
+            <!-- MEDALLA con badge "NEW!"
+                 rotate-3: inclinación decorativa de 3° (da dinamismo)
+                 box-shadow con rgba(192,57,43,0.35): halo rojo sutil
+                 military_tech: ícono de medalla militar de Material Symbols
+                 FILL 1: ícono completamente relleno (se ve como medalla)
+                 -top-2 -right-2 rotate-12: badge "NEW!" en la esquina superior derecha -->
+            <div class="relative shrink-0">
+              <div class="w-32 h-32 rounded-xl flex items-center justify-center rotate-3"
+                   style="background:#C0392B; box-shadow:0 8px 32px rgba(192,57,43,0.35);">
+                <span class="material-symbols-outlined text-6xl text-on-primary"
+                      style="font-variation-settings:'FILL' 1;">military_tech</span>
+              </div>
+              <!-- Badge "NEW!": posición absoluta sobre la esquina de la medalla -->
+              <div class="absolute -top-2 -right-2 text-[10px] font-black px-2 py-1 rounded-md rotate-12"
+                   style="background:#F0C040; color:#1A0A00;">NEW!</div>
+            </div>
+
+            <!-- TEXTO Y BARRA DE PROGRESO -->
+            <div class="flex-1 space-y-5">
+              <h3 class="text-3xl font-headline font-black uppercase tracking-tight text-on-surface">
+                DAILY QUEST: MISIÓN COSMOS
+              </h3>
+              <p class="text-on-surface-variant leading-relaxed">
+                Realiza tu ritual diario y aumenta tu nivel místico.
+                Los astros te recompensarán con fragmentos de oro astral.
+              </p>
+
+              <!-- Barra de progreso animada:
+                   CSS: .progress-bar usa @keyframes progressFill (styles.css)
+                   --target-width: variable CSS que JS puede modificar
+                   width:0% → arranca vacía (el keyframe la anima desde 0%)
+                   gradient: de rojo lacado a oro imperial (de izquierda a derecha)
+                   JS: bar.style.animation = 'progressFill 1.5s ease-out forwards' -->
+              <div class="w-full h-4 rounded-full overflow-hidden" style="background:#2E1810;">
+                <div class="progress-bar h-full rounded-full"
+                     id="quest-progress-bar"
+                     style="width:0%; --target-width:67%;
+                            background: linear-gradient(to right, #C0392B, #F0C040);">
+                </div>
+              </div>
+
+              <!-- Contador numérico: inicia en 0, JS lo anima hasta 67
+                   quest-pct: el span que muestra el número (actualizado por setInterval) -->
+              <p class="text-xs font-bold uppercase tracking-widest text-on-surface-variant">
+                Tu Energía Cósmica: <span id="quest-pct">0</span>%
+              </p>
+            </div>
+
+            <!-- BOTÓN RECLAMAR SUERTE (dorado)
+                 claimReward(this): pasa el propio botón como argumento
+                   para desactivarlo y cambiar su texto desde dentro de la función
+                 box-shadow: #7A5800 = sombra dorada oscura (3D)
+                 id="claim-btn": referenciado en claimReward() -->
+            <button onclick="claimReward(this)" id="claim-btn"
+                    class="px-8 py-4 rounded-xl font-black chunky-button active:scale-95 transition-all shrink-0"
+                    style="background:#F0C040; color:#1A0A00; box-shadow:0 4px 0 0 #7A5800;">
+              RECLAMAR SUERTE
+            </button>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+  <!-- fin page-quest -->
+
+
+</main>
+
+
+<!-- ══════════════════════════════════════════════════════
+     FOOTER
+     ──────────────────────────────────────────────────────
+     Solo contiene el logo, copyright.
+     Los links "próximamente" fueron eliminados para no mostrar
+     funciones que aún no están implementadas.
+══════════════════════════════════════════════════════ -->
+<footer style="background:#000000; border-top:1px solid #1E0E05;">
+  <div class="flex flex-col md:flex-row justify-between items-center p-12 space-y-6 md:space-y-0 max-w-screen-2xl mx-auto">
+
+    <div class="font-black text-2xl tracking-tighter uppercase font-headline" style="color:#F0C040;">
+      Neo Zodiac
+    </div>
+
+    <p class="text-[10px] tracking-widest uppercase text-on-surface-variant">
+      © 2026 THE COSMIC SARKO. ALL RIGHTS RESERVED.
+    </p>
+
+  </div>
+</footer>
+
+
+<!-- ══════════════════════════════════════════════════════
+     MODAL: RESULTADO DEL ZODÍACO
+     ──────────────────────────────────────────────────────
+     Oculto por defecto (opacity:0 pointer-events:none).
+     La clase .visible (styles.css) lo hace visible.
+     Contenido inyectado por handleBirthFormSubmit() en sketch.js.
+
+     ESTRUCTURA INTERNA:
+       · Emoji grande del signo calculado
+       · Badge "Año del [Signo]"
+       · Título "¡Eres el [Signo]!"
+       · Descripción personalizada
+       · 2 badges: Color de Suerte + Números Clave
+       · 2 botones: "Explorar Más" (cierra) + "Compartir" (shareResult)
+
+     CIERRE:
+       · Botón X (top-right)
+       · Botón "Explorar Más"
+       · Click en el overlay oscuro de fondo
+       · Tecla Escape
+══════════════════════════════════════════════════════ -->
+<div id="result-modal"
+     class="fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none"
+     style="background:rgba(13,5,0,0.92); backdrop-filter:blur(8px);">
+  <div class="rounded-3xl p-10 max-w-lg w-full border-2 shadow-2xl relative"
+       style="background:#1E0E05; border-color:rgba(122,74,42,0.5); max-height:90vh; overflow-y:auto;">
+
+    <!-- Botón cerrar (X): esquina superior derecha del modal -->
+    <button onclick="closeResultModal()"
+            class="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-colors text-on-surface-variant"
+            style="background:#2E1810;">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+
+    <div class="text-center space-y-6">
+
+      <!-- Emoji grande del signo (inyectado por JS) -->
+      <div class="text-8xl" id="modal-emoji">🐎</div>
+
+      <!-- Badge del año del signo (ej: "Año del Caballo") -->
+      <div class="inline-block px-4 py-1.5 rounded-full text-xs font-black tracking-widest uppercase"
+           style="background:rgba(240,192,64,0.15); color:#F0C040;"
+           id="modal-year-badge">Año del Caballo</div>
+
+      <!-- Título del resultado -->
+      <h2 class="text-5xl font-headline font-black uppercase text-on-surface" id="modal-title">
+        ¡Eres el Caballo!
+      </h2>
+
+      <!-- Descripción personalizada con año y lugar de origen -->
+      <p class="text-on-surface-variant leading-relaxed" id="modal-description">
+        El espíritu más libre del zodíaco.
+      </p>
+
+      <!-- Grid de badges de suerte -->
+      <div class="grid grid-cols-2 gap-4 text-left">
+        <!-- Color de suerte: borde izquierdo dorado -->
+        <div class="p-4 rounded-xl" style="background:#2E1810; border-left:4px solid #F0C040;">
+          <p class="text-on-surface-variant text-xs font-bold uppercase mb-2 tracking-wider">Color de Suerte</p>
+          <p class="font-black" style="color:#F0C040;" id="modal-color">Amarillo · Verde</p>
+        </div>
+        <!-- Números clave: borde izquierdo rojo -->
+        <div class="p-4 rounded-xl" style="background:#2E1810; border-left:4px solid #E05C4A;">
+          <p class="text-on-surface-variant text-xs font-bold uppercase mb-2 tracking-wider">Números Clave</p>
+          <p class="font-black" style="color:#E05C4A;" id="modal-numbers">2, 3, 7</p>
+        </div>
+      </div>
+
+      <!-- Botones de acción -->
+      <div class="flex gap-3 pt-2">
+        <!-- "Explorar Más": cierra el modal (el usuario puede seguir navegando) -->
+        <button onclick="closeResultModal()"
+                class="flex-1 py-3 rounded-xl font-bold border transition-colors text-on-surface"
+                style="border-color:rgba(122,74,42,0.5);">
+          Explorar Más
+        </button>
+        <!-- "Compartir": usa shareResult() → Web Share API o portapapeles -->
+        <button onclick="shareResult()"
+                class="flex-1 text-on-primary py-3 rounded-xl font-black chunky-button flex items-center justify-center gap-2"
+                style="background:#C0392B; box-shadow:0 4px 0 0 #7A251C;">
+          <!-- share: ícono de compartir de Material Symbols -->
+          <span class="material-symbols-outlined text-lg">share</span> Compartir
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     MODAL: INICIO DE SESIÓN
+     ──────────────────────────────────────────────────────
+     opacity/pointerEvents manejados inline por JS
+     (openLoginModal / closeLoginModal en sketch.js).
+     El form onsubmit → handleLogin() en sketch.js
+     (actualmente solo cierra el modal y muestra un toast).
+
+     CAMPOS:
+       · Email (type="email", required)
+       · Contraseña (type="password", required)
+══════════════════════════════════════════════════════ -->
+<div id="login-modal"
+     class="fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none"
+     style="background:rgba(13,5,0,0.92); backdrop-filter:blur(8px); transition:opacity 0.3s ease;">
+  <div class="rounded-3xl p-10 max-w-md w-full border-2 shadow-2xl relative"
+       style="background:#1E0E05; border-color:rgba(122,74,42,0.5);">
+
+    <button onclick="closeLoginModal()"
+            class="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-colors text-on-surface-variant"
+            style="background:#2E1810;">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+
+    <div class="space-y-7">
+
+      <div class="text-center space-y-2">
+        <div class="text-4xl mb-3">✨</div>
+        <h3 class="text-3xl font-headline font-black uppercase text-on-surface">Acceder</h3>
+        <p class="text-on-surface-variant text-sm">Entra al universo cósmico</p>
+      </div>
+
+      <!-- Form de login: onsubmit → handleLogin() en sketch.js -->
+      <form onsubmit="handleLogin(event)" class="space-y-5">
+        <div class="space-y-2">
+          <label class="block font-bold text-sm uppercase tracking-widest" style="color:#F0C040;">Email</label>
+          <input type="email" id="login-email" required placeholder="tu@email.com"
+                 class="w-full border-2 rounded-xl p-4 font-bold focus:ring-0 text-on-surface chunky-input transition-all"
+                 style="background:#2E1810; border-color:rgba(122,74,42,0.5);"/>
+        </div>
+        <div class="space-y-2">
+          <label class="block font-bold text-sm uppercase tracking-widest" style="color:#F0C040;">Contraseña</label>
+          <input type="password" id="login-password" required placeholder="••••••••"
+                 class="w-full border-2 rounded-xl p-4 font-bold focus:ring-0 text-on-surface chunky-input transition-all"
+                 style="background:#2E1810; border-color:rgba(122,74,42,0.5);"/>
+        </div>
+        <!-- Botón de login: login = ícono de entrada de Material Symbols -->
+        <button type="submit"
+                class="w-full text-on-primary py-4 rounded-xl font-black chunky-button mt-2 flex items-center justify-center gap-2"
+                style="background:#C0392B; box-shadow:0 4px 0 0 #7A251C;">
+          <span class="material-symbols-outlined">login</span> ENTRAR AL COSMOS
+        </button>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     TOAST DE NOTIFICACIÓN
+     ──────────────────────────────────────────────────────
+     z-[100]: sobre todo, incluyendo modales (z-50).
+     .show → CSS (styles.css): sube y aparece (translateY + opacity).
+     showToast() en sketch.js controla el ciclo de vida.
+     notifications: ícono de campana de Material Symbols.
+══════════════════════════════════════════════════════ -->
+<div id="toast"
+     class="fixed bottom-6 right-6 z-[100] border rounded-2xl px-6 py-4 shadow-2xl max-w-sm flex items-center gap-3"
+     style="background:#2E1810; border-color:rgba(122,74,42,0.5);">
+  <span class="material-symbols-outlined" style="color:#F0C040;">notifications</span>
+  <span class="font-bold text-sm text-on-surface" id="toast-message">Notificación</span>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     JAVASCRIPT
+     ──────────────────────────────────────────────────────
+     Cargado al final del body: el DOM ya está completamente
+     disponible cuando el script se ejecuta.
+     Contiene: datos del zodíaco, animaciones Canvas,
+     formularios, modales, compatibilidad, gamificación
+     y la función showPage() para la navegación por páginas.
+══════════════════════════════════════════════════════ -->
+<script src="js\sketch.js"></script>
+
+<!-- ══════════════════════════════════════════════════════
+     NAVEGACIÓN POR PÁGINAS — showPage()
+     ──────────────────────────────────────────────────────
+     Inline porque es muy pequeña y depende del DOM ya cargado.
+     Gestiona las 3 páginas virtuales de la app:
+       · Muestra la página seleccionada (display:block)
+       · Oculta las otras dos (display:none)
+       · Actualiza las clases .active de las pestañas del nav
+       · Hace scroll al top (nuevo contexto visual)
+
+     PÁGINAS DISPONIBLES:
+       'horoscope'     → #page-horoscope
+       'compatibility' → #page-compatibility
+       'quest'         → #page-quest
+
+     PESTAÑAS ACTUALIZADAS:
+       Desktop: #tab-horoscope, #tab-compatibility, #tab-quest
+       Móvil:   #mob-tab-horoscope, #mob-tab-compatibility, #mob-tab-quest
+
+     REINICIO DE LA BARRA DE PROGRESO:
+       Al volver a la página quest, si la barra ya fue reclamada,
+       no se reinicia (claimReward desactiva el botón permanentemente).
+══════════════════════════════════════════════════════ -->
+<script>
+  /* showPage(page): muestra una página y oculta las demás.
+     Llamado desde los onclick de las pestañas del nav. */
+  function showPage(page) {
+    /* Las 3 páginas posibles */
+    const pages = ['horoscope', 'compatibility', 'quest'];
+
+    /* Mostrar/ocultar páginas */
+    pages.forEach(p => {
+      const el = document.getElementById(`page-${p}`);
+      if (el) el.style.display = (p === page) ? 'block' : 'none';
+    });
+
+    /* Actualizar pestañas desktop: agregar/quitar clase .active */
+    pages.forEach(p => {
+      const tab = document.getElementById(`tab-${p}`);
+      if (tab) tab.classList.toggle('active', p === page);
+    });
+
+    /* Actualizar pestañas móvil:
+       La pestaña activa cambia a color rojo y borde rojo.
+       Las inactivas vuelven a color on-surface-variant y borde tenue. */
+    pages.forEach(p => {
+      const mobTab = document.getElementById(`mob-tab-${p}`);
+      if (!mobTab) return;
+      if (p === page) {
+        mobTab.style.color = '#E05C4A';
+        mobTab.style.borderColor = 'rgba(192,57,43,0.5)';
+      } else {
+        mobTab.style.color = '#C4A882';
+        mobTab.style.borderColor = 'rgba(122,74,42,0.3)';
+      }
+    });
+
+    /* Scroll al top para que cada página empiece desde arriba */
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>

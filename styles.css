@@ -1,0 +1,343 @@
+/* ══════════════════════════════════════════════════════
+   styles.css — Neo Zodiac
+   ──────────────────────────────────────────────────────
+   QUÉ HACE ESTE ARCHIVO:
+     Complementa a Tailwind CSS con estilos que no puede manejar
+     de forma declarativa: animaciones con keyframes, pseudo-estados
+     de hover/active/focus con efectos 3D, transiciones de modales,
+     y la animación de la barra de progreso con variable CSS dinámica.
+
+   ESTRUCTURA:
+     1. Material Symbols → configuración del ícono de fuente
+     2. .chunky-button   → efecto de hundimiento 3D al hacer click
+     3. .chunky-input    → efecto de hundimiento al enfocar el input
+     4. #result-modal    → fade in/out del modal de resultado
+     5. .zodiac-card     → estilo de tarjeta activa/seleccionada
+     6. #toast           → animación de entrada/salida del toast
+     7. @keyframes progressFill → animación de la barra de progreso
+     8. .spinner         → spinner de carga en el botón calcular
+     9. #p5-wheel-container → canvas de la rueda zodiacal
+    10. @keyframes pulse-orb → animación del emoji en panel de detalle
+
+   PALETA DE REFERENCIA:
+     Rojo lacado:  #C0392B · #E05C4A    (primario)
+     Oro imperial: #D4A017 · #F0C040    (secundario / acentos)
+     Tinta oscura: #0D0500 · #150A02    (fondos)
+     Terracota:    #2E1810 · #3D2418    (superficies)
+     Marfil:       #FDF6E3              (texto principal)
+══════════════════════════════════════════════════════ */
+
+
+/* ══════════════════════════════════════════════════════
+   1. MATERIAL SYMBOLS — CONFIGURACIÓN DE ÍCONOS
+   ──────────────────────────────────────────────────────
+   Material Symbols es la fuente de íconos de Google (versión 2023+).
+   Usa la API de fuentes variables para controlar su apariencia.
+
+   font-variation-settings permite controlar 4 ejes:
+     FILL  (0-1):  0 = solo contorno, 1 = relleno sólido.
+                   Ejemplo: "FILL 1" en el ícono military_tech
+                   del Daily Quest lo muestra relleno de color.
+     wght (100-700): grosor del trazo. 400 = regular (por defecto).
+     GRAD (-25 a 200): gradiente/contraste. 0 = sin ajuste extra.
+     opsz (20-48): tamaño óptico. 24 = optimizado para 24px.
+                   A mayor tamaño (48), los trazos se afilan más.
+
+   Estos valores se pueden sobreescribir en línea en el HTML:
+     style="font-variation-settings:'FILL' 1;"
+   Por ejemplo en la medalla del Daily Quest y en el orbe del hero.
+══════════════════════════════════════════════════════ */
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+
+/* ══════════════════════════════════════════════════════
+   2. .chunky-button — EFECTO 3D DE HUNDIMIENTO
+   ──────────────────────────────────────────────────────
+   Técnica: el botón parece tener "altura" gracias al box-shadow
+   que simula una sombra inferior. Al presionar, el botón se hunde
+   (translateY aumenta) y la sombra desaparece, como si se presionara
+   un botón físico.
+
+   ESTADO NORMAL:
+     La sombra está definida inline en el HTML con style="box-shadow:..."
+     para permitir colores distintos por botón:
+       · Rojo: box-shadow:0 4px 0 0 #7A251C  (sombra roja más oscura)
+       · Dorado: box-shadow:0 4px 0 0 #7A5800 (sombra dorada más oscura)
+     El box-shadow "0 4px 0 0 color" significa:
+       offset-x=0, offset-y=4px, blur=0, spread=0 → borde sólido inferior.
+
+   HOVER (cursor encima):
+     translateY(2px) = el botón baja 2px visualmente.
+     La sombra también debería bajar, pero aquí el CSS simplemente
+     reduce la traducción, dando sensación de "pre-hundimiento".
+
+   ACTIVE (mientras se mantiene presionado):
+     translateY(4px) = el botón baja 4px (hundimiento completo).
+     box-shadow: none → la sombra desaparece (ya está "en el fondo").
+     !important necesario para sobreescribir el box-shadow inline del HTML.
+
+   TRANSITION: 0.1s ease = responde muy rápido (sensación táctil).
+══════════════════════════════════════════════════════ */
+.chunky-button {
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.chunky-button:hover  { transform: translateY(2px); }
+.chunky-button:active { transform: translateY(4px); box-shadow: none !important; }
+
+
+/* ══════════════════════════════════════════════════════
+   3. .chunky-input — HUNDIMIENTO AL ENFOCAR
+   ──────────────────────────────────────────────────────
+   Similar al chunky-button pero para campos de texto.
+   Refuerza visualmente el "foco" del input activo.
+
+   ESTADO NORMAL:
+     box-shadow: 0 4px 0 0 rgba(122,74,42,0.2)
+     → sombra terracota muy sutil (color del borde de los inputs).
+
+   FOCUS (campo activo / escribiendo):
+     box-shadow: 0 2px 0 0 rgba(192,57,43,0.5)
+     → sombra roja más visible (señala el campo activo).
+     transform: translateY(2px) → el campo se "hunde" ligeramente.
+     outline: none → elimina el outline por defecto del navegador
+                    (Tailwind lo restaura con focus:ring pero aquí
+                     usamos focus:ring-0 en el HTML para desactivarlo).
+
+   TRANSITION: 0.2s ease (un poco más lento que el botón, más suave).
+══════════════════════════════════════════════════════ */
+.chunky-input {
+  box-shadow: 0 4px 0 0 rgba(122,74,42,0.2);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.chunky-input:focus {
+  box-shadow: 0 2px 0 0 rgba(192,57,43,0.5);
+  transform: translateY(2px);
+  outline: none;
+}
+
+
+/* ══════════════════════════════════════════════════════
+   4. #result-modal — FADE IN/OUT DEL MODAL
+   ──────────────────────────────────────────────────────
+   El modal de resultado (signo calculado) se muestra/oculta
+   cambiando la clase .visible desde sketch.js.
+
+   ESTADO BASE (sin .visible):
+     opacity: 0         → invisible
+     pointer-events: none → no captura clicks (definido en el HTML)
+     transition: opacity 0.3s ease → cualquier cambio de opacidad
+                                      se anima en 0.3 segundos.
+
+   CON .visible (clase añadida por openResultModal()):
+     opacity: 1         → completamente visible
+     pointer-events: all → captura clicks (permite cerrar con clic en overlay)
+
+   NOTA: backdrop-blur y el fondo oscuro están en el HTML inline
+   (style="background:rgba(13,5,0,0.92); backdrop-filter:blur(8px)")
+   porque son valores que no cambian y no necesitan animarse.
+══════════════════════════════════════════════════════ */
+#result-modal { transition: opacity 0.3s ease; }
+#result-modal.visible { opacity: 1; pointer-events: all; }
+
+
+/* ══════════════════════════════════════════════════════
+   5. .zodiac-card.active — TARJETA DE SIGNO SELECCIONADA
+   ──────────────────────────────────────────────────────
+   Cuando el usuario hace click en una tarjeta del grid de signos,
+   sketch.js añade la clase .active a esa tarjeta (y la quita de
+   todas las demás).
+
+   EFECTOS VISUALES DE .active:
+     border-color: #C0392B → borde rojo lacado (sobreescribe el default)
+     !important necesario para ganar sobre los estilos inline del HTML.
+
+     outline: 2px solid rgba(192,57,43,0.45) → anillo exterior semitransparente
+     que crea un "doble borde" de énfasis (el borde es sólido,
+     el outline es translúcido, juntos dan profundidad).
+
+     transform: scale(1.05) → la tarjeta crece un 5% (sale del grid).
+     Esto indica visualmente qué signo está activo sin mover otras tarjetas.
+
+     background-color: rgba(192,57,43,0.15) → fondo rojo muy translúcido
+     (solo 15% de opacidad), tinte sutil de selección.
+     !important necesario para sobreescribir el fondo inline del HTML.
+
+   TRANSICIÓN: definida en la tarjeta misma (transition-all en Tailwind),
+   por lo que la activación se anima suavemente.
+══════════════════════════════════════════════════════ */
+.zodiac-card.active {
+  border-color: #C0392B !important;
+  outline: 2px solid rgba(192,57,43,0.45);
+  transform: scale(1.05);
+  background-color: rgba(192,57,43,0.15) !important;
+}
+
+
+/* ══════════════════════════════════════════════════════
+   6. #toast — NOTIFICACIÓN FLOTANTE (DESLIZA DESDE ABAJO)
+   ──────────────────────────────────────────────────────
+   El toast es un elemento siempre presente en el DOM (al final del
+   body), pero invisible y desplazado hacia abajo.
+
+   ESTADO BASE (sin .show):
+     transform: translateY(20px) → desplazado 20px hacia abajo.
+     opacity: 0                  → invisible.
+     → El elemento no se ve y está ligeramente fuera de posición.
+
+   CON .show (clase añadida por showToast()):
+     transform: translateY(0)  → regresa a su posición natural.
+     opacity: 1                → completamente visible.
+     → El toast sube desde abajo y aparece con fade.
+
+   TRANSITION: 0.3s ease para opacidad Y transformación simultáneas.
+   showToast() añade .show y la quita automáticamente a los 3 segundos,
+   provocando la animación de salida (se desvanece y baja de nuevo).
+
+   POSICIONAMIENTO: fixed bottom-6 right-6 z-[100] (en el HTML de Tailwind).
+   z-[100] es mayor que z-50 de los modales para que el toast siempre
+   sea visible incluso cuando hay un modal abierto.
+══════════════════════════════════════════════════════ */
+#toast {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  transform: translateY(20px); /* desplazado fuera de vista */
+  opacity: 0;
+}
+#toast.show { transform: translateY(0); opacity: 1; }
+
+
+/* ══════════════════════════════════════════════════════
+   7. @keyframes progressFill — ANIMACIÓN BARRA DE PROGRESO
+   ──────────────────────────────────────────────────────
+   CÓMO FUNCIONA EL SISTEMA COMPLETO:
+
+   A) La barra (#quest-progress-bar) tiene en su HTML:
+        style="width:0%; --target-width:67%"
+      y la clase CSS .progress-bar.
+
+   B) Al cargar la página (DOMContentLoaded en sketch.js),
+      se activa la animación:
+        bar.style.animation = 'progressFill 1.5s ease-out forwards'
+
+   C) @keyframes progressFill anima el width:
+        0%  → width: 0%                   (inicio)
+        100% → width: var(--target-width)  (destino = 67%)
+
+   D) Al reclamar la recompensa (claimReward()):
+        bar.style.setProperty('--target-width', '100%')
+        bar.style.width = '100%'
+        bar.style.transition = 'width 1s ease'
+      Esto bypasa el keyframe y usa una transición CSS directa.
+
+   VAR(--target-width): CSS custom property (variable CSS).
+   Permite que JS cambie el destino de la animación sin crear
+   un nuevo keyframe. Se define en el style="" del elemento HTML.
+
+   ease-out: arranca rápido y desacelera al final (más natural visualmente).
+   forwards: mantiene el valor final (100%) al terminar la animación
+             (sin esto, volvería a 0% al completarse).
+══════════════════════════════════════════════════════ */
+@keyframes progressFill {
+  from { width: 0%; }
+  to   { width: var(--target-width); } /* destino definido por JS en el elemento */
+}
+.progress-bar { animation: progressFill 1.2s ease-out forwards; }
+
+
+/* ══════════════════════════════════════════════════════
+   8. .spinner — INDICADOR DE CARGA DEL BOTÓN CALCULAR
+   ──────────────────────────────────────────────────────
+   Aparece dentro del botón "CALCULAR MI SIGNO" mientras se procesa
+   el formulario. Se inyecta dinámicamente desde handleBirthFormSubmit()
+   en sketch.js con:
+     btnIcon.innerHTML = '<div class="spinner"></div>'
+
+   TÉCNICA DEL SPINNER:
+     Es un div cuadrado (20×20px) con border-radius:50% (círculo).
+     border: 3px solid rgba(...) → borde casi transparente en 3 de 4 lados.
+     border-top-color: #FDF6E3  → solo el lado superior es visible (marfil).
+     @keyframes spin: rota 360° continuamente en 0.8 segundos.
+     linear: velocidad constante (sin acelerar ni desacelerar).
+     infinite: no se detiene hasta que el elemento se elimina del DOM.
+
+   COLORES:
+     Borde base: rgba(253,246,227,0.2) = marfil al 20% (casi invisible).
+     Borde top:  #FDF6E3 = marfil al 100% (arco visible que gira).
+     Contrasta bien sobre el fondo rojo del botón (#C0392B).
+══════════════════════════════════════════════════════ */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  animation: spin 0.8s linear infinite;
+  border: 3px solid rgba(253,246,227,0.2); /* 3 lados invisibles */
+  border-top-color: #FDF6E3;               /* 1 lado visible (el que gira) */
+  border-radius: 50%;                      /* círculo perfecto */
+  width: 20px;
+  height: 20px;
+  display: inline-block; /* para que conviva en línea con el texto del botón */
+}
+
+
+/* ══════════════════════════════════════════════════════
+   9. #p5-wheel-container canvas — RUEDA ZODIACAL
+   ──────────────────────────────────────────────────────
+   El canvas de la rueda zodiacal se crea dinámicamente por
+   initZodiacWheel() en sketch.js y se inserta en #p5-wheel-container.
+
+   border-radius: 50% → recorta el canvas en forma de círculo.
+   Aunque el canvas es cuadrado, el borde redondeado hace que
+   visualmente parezca una rueda circular (como un reloj o un mandala).
+
+   width/height: 100% !important → el canvas se estira para llenar
+   su contenedor independientemente del tamaño interno del canvas
+   (que se gestiona en resize() con canvas.width = size).
+   El "aspect-ratio:1" del contenedor garantiza que siempre sea cuadrado.
+
+   display: block → elimina el espacio inferior que crean los elementos
+   inline por defecto (el canvas es inline por defecto en HTML).
+
+   NOTA: #p5-wheel-container tiene max-width:450px y aspect-ratio:1
+   definidos en el HTML. El canvas CSS es 100% de ese contenedor.
+══════════════════════════════════════════════════════ */
+#p5-wheel-container canvas {
+  border-radius: 50%;          /* recorta en círculo perfecto */
+  display: block;              /* elimina espacio inline inferior */
+  width: 100% !important;      /* llena el contenedor en CSS */
+  height: 100% !important;
+}
+
+
+/* ══════════════════════════════════════════════════════
+   10. @keyframes pulse-orb — EMOJI PULSANTE DEL PANEL DE DETALLE
+   ──────────────────────────────────────────────────────
+   Aplicado al elemento #detail-emoji-display (el emoji grande del
+   panel de detalle del signo seleccionado).
+
+   La animación es un ciclo suave de escala + opacidad:
+     0% / 100% → escala 1 (tamaño normal), opacidad 1 (completo)
+     50%       → escala 1.12 (12% más grande), opacidad 0.85
+
+   Efecto: el emoji "respira" o "late" suavemente.
+   Simula la energía mística del espíritu animal seleccionado.
+
+   CÓMO SE APLICA:
+     Directamente en el HTML inline del elemento:
+       style="animation: pulse-orb 3s ease-in-out infinite;"
+     3s = ciclo lento y tranquilo (más rápido se vería nervioso).
+     ease-in-out = acelera y desacelera en los extremos (muy orgánico).
+     infinite = bucle continuo.
+
+   NOTA: el orbe central del canvas (en initZodiacWheel) tiene su propio
+   pulso calculado en JS (pulseT + sin), no usa este keyframe CSS.
+   Este @keyframes solo se usa para el emoji del panel de detalle.
+══════════════════════════════════════════════════════ */
+@keyframes pulse-orb {
+  0%, 100% {
+    transform: scale(1);     /* tamaño normal */
+    opacity: 1;              /* totalmente visible */
+  }
+  50% {
+    transform: scale(1.12);  /* 12% más grande en el pico */
+    opacity: 0.85;           /* ligeramente translúcido en el pico */
+  }
+}
